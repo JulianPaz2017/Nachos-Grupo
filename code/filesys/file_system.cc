@@ -1,19 +1,19 @@
 /// Routines to manage the overall operation of the file system.  Implements
 /// routines to map from textual file names to files.
 ///
-/// Each file in the file system has:
+///! Each file in the file system has:
 /// * a file header, stored in a sector on disk (the size of the file header
 ///   data structure is arranged to be precisely the size of 1 disk sector);
 /// * a number of data blocks;
 /// * an entry in the file system directory.
 ///
-/// The file system consists of several data structures:
+///! The file system consists of several data structures:
 /// * A bitmap of free disk sectors (cf. `bitmap.h`).
 /// * A directory of file names and file headers.
 ///
-/// Both the bitmap and the directory are represented as normal files.  Their
-/// file headers are located in specific sectors (sector 0 and sector 1), so
-/// that the file system can find them on bootup.
+///! Both the bitmap and the directory are represented as normal files.  Their
+///! file headers are located in specific sectors (sector 0 and sector 1), so
+///! that the file system can find them on bootup.
 ///
 /// The file system assumes that the bitmap and directory files are kept
 /// “open” continuously while Nachos is running.
@@ -52,7 +52,7 @@
 #include <string.h>
 
 
-/// Sectors containing the file headers for the bitmap of free sectors, and
+///! Sectors containing the file headers for the bitmap of free sectors, and
 /// the directory of files.  These file headers are placed in well-known
 /// sectors, so that they can be located on boot-up.
 static const unsigned FREE_MAP_SECTOR = 0;
@@ -104,7 +104,7 @@ FileSystem::FileSystem(bool format)
         mapH->WriteBack(FREE_MAP_SECTOR);
         dirH->WriteBack(DIRECTORY_SECTOR);
 
-        // OK to open the bitmap and directory files now.
+        //! OK to open the bitmap and directory files now.
         // The file system operations assume these two files are left open
         // while Nachos is running.
 
@@ -131,9 +131,9 @@ FileSystem::FileSystem(bool format)
             delete dirH;
         }
     } else {
-        // If we are not formatting the disk, just open the files
-        // representing the bitmap and directory; these are left open while
-        // Nachos is running.
+        //! If we are not formatting the disk, just open the files
+        //! representing the bitmap and directory; these are left open while
+        //! Nachos is running.
         freeMapFile   = new OpenFile(FREE_MAP_SECTOR);
         directoryFile = new OpenFile(DIRECTORY_SECTOR);
     }
@@ -158,11 +158,11 @@ FileSystem::~FileSystem()
     delete openFilesLock;    
 }
 
-/// Create a file in the Nachos file system (similar to UNIX `create`).
+///! Create a file in the Nachos file system (similar to UNIX `create`).
 /// Since we cannot increase the size of files dynamically, we have to give
 /// `Create` the initial size of the file.
 ///
-/// The steps to create a file are:
+///! The steps to create a file are:
 /// 1. Make sure the file does not already exist.
 /// 2. Allocate a sector for the file header.
 /// 3. Allocate space on disk for the data blocks for the file.
@@ -172,14 +172,14 @@ FileSystem::~FileSystem()
 ///
 /// Return true if everything goes ok, otherwise, return false.
 ///
-/// Create fails if:
+///! Create fails if:
 /// * file is already in directory;
 /// * no free space for file header;
 /// * no free entry for file in directory;
 /// * no free space for data blocks for the file.
 ///
-/// Note that this implementation assumes there is no concurrent access to
-/// the file system!
+///! Note that this implementation assumes there is no concurrent access to
+///! the file system!
 ///
 /// * `name` is the name of file to be created.
 /// * `initialSize` is the size of file to be created.
@@ -239,7 +239,7 @@ FileSystem::Create(const char *name, unsigned initialSize)
     return success;
 }
 
-/// Open a file for reading and writing.
+///! Open a file for reading and writing.
 ///
 /// To open a file:
 /// 1. Find the location of the file's header, using the directory.
@@ -270,7 +270,7 @@ FileSystem::Open(const char *name)
     return new OpenFile(sector);
 }
 
-/// Delete a file from the file system.
+///! Delete a file from the file system.
 ///
 /// This requires:
 /// 1. Remove it from the directory.
@@ -352,7 +352,7 @@ FileSystem::DeallocateSector(unsigned sector)
     freeMapLock->Release();
 }
 
-// Busca una entrada de la tabla de archivos abiertos para el sector dado.
+//! Busca una entrada de la tabla de archivos abiertos para el sector dado.
 OpenFileEntry *
 FileSystem::FindOpenEntry(unsigned sector)
 {
@@ -364,8 +364,8 @@ FileSystem::FindOpenEntry(unsigned sector)
     return nullptr;
 }
 
-/// Registra una apertura más del 'sector' y devuelve el lock de acceso a datos compartido por todos los
-/// OpenFile de ese sector.
+///! Registra una apertura más del 'sector' y devuelve el lock de acceso a datos compartido por todos los
+///! OpenFile de ese sector.
 Lock *
 FileSystem::AcquireOpen(unsigned sector)
 {
@@ -426,7 +426,7 @@ FileSystem::ReleaseOpen(unsigned sector)
     }
 }
 
-/// Extiende el archivo de 'sector' para que entre 'newSize' bytes y persiste header + bitmap.
+///! Extiende el archivo de 'sector' para que entre 'newSize' bytes y persiste header + bitmap.
 bool
 FileSystem::ExtendFile(FileHeader *hdr, unsigned sector, unsigned newSize)
 {
@@ -446,7 +446,7 @@ FileSystem::ExtendFile(FileHeader *hdr, unsigned sector, unsigned newSize)
     return ok;
 }
 
-/// List all the files in the file system directory.
+///! List all the files in the file system directory.
 void
 FileSystem::List()
 {
@@ -457,7 +457,7 @@ FileSystem::List()
     delete dir;
 }
 
-
+// TODO que hace esto?
 static bool
 AddToShadowBitmap(unsigned sector, Bitmap *map)
 {
@@ -492,6 +492,7 @@ CheckSector(unsigned sector, Bitmap *shadowMap)
                          "sector number already used.");
 }
 
+// TODO que hace esto?
 static bool
 CheckFileHeader(FileHeader *h, unsigned num, Bitmap *shadowMap)
 {
@@ -514,6 +515,7 @@ CheckFileHeader(FileHeader *h, unsigned num, Bitmap *shadowMap)
     return error;
 }
 
+// TODO que hace esto?
 static bool
 CheckBitmaps(const Bitmap *freeMap, const Bitmap *shadowMap)
 {
@@ -527,6 +529,7 @@ CheckBitmaps(const Bitmap *freeMap, const Bitmap *shadowMap)
     return error;
 }
 
+// TODO que hace esto?
 static bool
 CheckDirectory(const RawDirectory *rd, Bitmap *shadowMap)
 {
@@ -580,6 +583,7 @@ CheckDirectory(const RawDirectory *rd, Bitmap *shadowMap)
     return error;
 }
 
+// TODO que hace esto?
 bool
 FileSystem::Check()
 {
@@ -632,7 +636,7 @@ FileSystem::Check()
     return !error;
 }
 
-/// Print everything about the file system:
+///! Print everything about the file system:
 /// * the contents of the bitmap;
 /// * the contents of the directory;
 /// * for each file in the directory:

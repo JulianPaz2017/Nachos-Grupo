@@ -6,7 +6,7 @@
 /// Operations on an individual “open” file (read, write, close) are to be
 /// found in the `OpenFile` class (`openfile.h`).
 ///
-/// We define two separate implementations of the file system:
+///! We define two separate implementations of the file system:
 ///
 /// * The `STUB` version just re-defines the Nachos file system operations as
 ///   operations on the native UNIX file system on the machine running the

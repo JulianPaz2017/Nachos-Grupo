@@ -1,10 +1,10 @@
 /// Data structures to manage a UNIX-like directory of file names.
 ///
-/// A directory is a table of pairs: *<file name, sector #>*, giving the name
-/// of each file in the directory, and where to find its file header (the
+///! A directory is a table of pairs: *<file name, sector #>*, giving the name
+///! of each file in the directory, and where to find its file header (the
 /// data structure describing where to find the file's data blocks) on disk.
 ///
-/// We assume mutual exclusion is provided by the caller.
+///! We assume mutual exclusion is provided by the caller.
 ///
 /// Copyright (c) 1992-1993 The Regents of the University of California.
 ///               2016-2021 Docentes de la Universidad Nacional de Rosario.

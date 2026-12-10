@@ -1,13 +1,13 @@
-/// Routines to manage a directory of file names.
+///! Routines to manage a directory of file names.
 ///
 /// The directory is a table of fixed length entries; each entry represents a
 /// single file, and contains the file name, and the location of the file
 /// header on disk.  The fixed size of each directory entry means that we
 /// have the restriction of a fixed maximum size for file names.
 ///
-/// The constructor initializes an empty directory of a certain size; we use
-/// ReadFrom/WriteBack to fetch the contents of the directory from disk, and
-/// to write back any modifications back to disk.
+///! The constructor initializes an empty directory of a certain size; we use
+///! ReadFrom/WriteBack to fetch the contents of the directory from disk, and
+///! to write back any modifications back to disk.
 ///
 /// Also, this implementation has the restriction that the size of the
 /// directory cannot expand.  In other words, once all the entries in the
@@ -29,7 +29,7 @@
 #include <string.h>
 
 
-/// Initialize a directory; initially, the directory is completely empty.  If
+///! Initialize a directory; initially, the directory is completely empty.  If
 /// the disk is being formatted, an empty directory is all we need, but
 /// otherwise, we need to call FetchFrom in order to initialize it from disk.
 ///
@@ -50,7 +50,7 @@ Directory::~Directory()
     delete [] raw.table;
 }
 
-/// Read the contents of the directory from disk.
+///! Read the contents of the directory from disk.
 ///
 /// Recalculates `tableSize` from the actual file length so that entries
 /// added by concurrent threads (which extend the file) are visible.
@@ -74,7 +74,7 @@ Directory::FetchFrom(OpenFile *file)
                  raw.tableSize * sizeof (DirectoryEntry), 0);
 }
 
-/// Write any modifications to the directory back to disk.
+///! Write any modifications to the directory back to disk.
 ///
 /// * `file` is a file to contain the new directory contents.
 void
@@ -85,8 +85,8 @@ Directory::WriteBack(OpenFile *file)
                   raw.tableSize * sizeof (DirectoryEntry), 0);
 }
 
-/// Look up file name in directory, and return its location in the table of
-/// directory entries.  Return -1 if the name is not in the directory.
+///! Look up file name in directory, and return its location in the table of directory entries.  
+/// Return -1 if the name is not in the directory.
 ///
 /// * `name` is the file name to look up.
 int
@@ -103,9 +103,9 @@ Directory::FindIndex(const char *name)
     return -1;  // name not in directory
 }
 
-/// Look up file name in directory, and return the disk sector number where
-/// the file's header is stored.  Return -1 if the name is not in the
-/// directory.
+///! Look up file name in directory, and return the disk sector number where
+///! the file's header is stored.  
+/// Return -1 if the name is not in the directory.
 ///
 /// * `name` is the file name to look up.
 int
@@ -120,7 +120,7 @@ Directory::Find(const char *name)
     return -1;
 }
 
-/// Add a file into the directory.  Return true if successful; return false
+///! Add a file into the directory.  Return true if successful; return false
 /// if the file name is already in the directory, or if the directory is
 /// completely full and no `file` handle was provided to extend it.
 ///
@@ -146,11 +146,13 @@ Directory::Add(const char *name, int newSector, OpenFile *file)
         }
     }
 
-    // Si no había lugar, agrandamos la tabla en memoria
+    //! Si no había lugar, agrandamos la tabla en memoria
     if (file == nullptr) {
         return false;  // Cannot extend without a file handle.
     }
 
+    //? Por que agranda la tabla en solo una entrada? 
+    //? No seria mas eficiente duplicar el tamaño que ya se tenia? 
     unsigned newSize = raw.tableSize + 1;
     DirectoryEntry *newTable = new DirectoryEntry[newSize];
     for (unsigned i = 0; i < raw.tableSize; i++) {
@@ -168,7 +170,7 @@ Directory::Add(const char *name, int newSector, OpenFile *file)
     return true;
 }
 
-/// Remove a file name from the directory.   Return true if successful;
+///! Remove a file name from the directory.   Return true if successful;
 /// return false if the file is not in the directory.
 ///
 /// * `name` is the file name to be removed.
@@ -185,7 +187,7 @@ Directory::Remove(const char *name)
     return true;
 }
 
-/// List all the file names in the directory.
+///! List all the file names in the directory.
 void
 Directory::List() const
 {
