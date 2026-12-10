@@ -1,11 +1,11 @@
-/// Routines to synchronously access the disk.  The physical disk is an
+///! Routines to synchronously access the disk.  The physical disk is an
 /// asynchronous device (disk requests return immediately, and an interrupt
 /// happens later on).  This is a layer on top of the disk providing a
 /// synchronous interface (requests wait until the request completes).
 ///
-/// Use a semaphore to synchronize the interrupt handlers with the pending
-/// requests.  And, because the physical disk can only handle one operation
-/// at a time, use a lock to enforce mutual exclusion.
+///! Use a semaphore to synchronize the interrupt handlers with the pending
+///! requests.  And, because the physical disk can only handle one operation
+///! at a time, use a lock to enforce mutual exclusion.
 ///
 /// Copyright (c) 1992-1993 The Regents of the University of California.
 ///               2016-2021 Docentes de la Universidad Nacional de Rosario.

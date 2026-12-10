@@ -1,4 +1,4 @@
-/// Data structures for opening, closing, reading and writing to individual
+///! Data structures for opening, closing, reading and writing to individual
 /// files.  The operations supported are similar to the UNIX ones -- type
 /// `man open` to the UNIX prompt.
 ///

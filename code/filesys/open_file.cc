@@ -1,9 +1,9 @@
-/// Routines to manage an open Nachos file.  As in UNIX, a file must be open
-/// before we can read or write to it.  Once we are all done, we can close it
+///! Routines to manage an open Nachos file.  As in UNIX, a file must be open
+///! before we can read or write to it.  Once we are all done, we can close it
 /// (in Nachos, by deleting the `OpenFile` data structure).
 ///
-/// Also as in UNIX, for convenience, we keep the file header in memory while
-/// the file is open.
+///! Also as in UNIX, for convenience, we keep the file header in memory while
+///! the file is open.
 ///
 /// Copyright (c) 1992-1993 The Regents of the University of California.
 ///               2016-2021 Docentes de la Universidad Nacional de Rosario.
@@ -18,8 +18,8 @@
 #include <string.h>
 
 
-/// Open a Nachos file for reading and writing.  Bring the file header into
-/// memory while the file is open.
+///! Open a Nachos file for reading and writing.  Bring the file header into
+///! memory while the file is open.
 ///
 /// * `sector` is the location on disk of the file header for this file.
 OpenFile::OpenFile(int sector)
@@ -41,7 +41,7 @@ OpenFile::OpenFile(int sector)
     seekPosition = 0;
 }
 
-/// Close a Nachos file, de-allocating any in-memory data structures.
+///! Close a Nachos file, de-allocating any in-memory data structures.
 OpenFile::~OpenFile()
 {
     delete hdr;
@@ -54,8 +54,8 @@ OpenFile::~OpenFile()
     }
 }
 
-/// Change the current location within the open file -- the point at which
-/// the next `Read` or `Write` will start from.
+///! Change the current location within the open file -- the point at which
+///! the next `Read` or `Write` will start from.
 ///
 /// * `position` is the location within the file for the next `Read`/`Write`.
 void
@@ -66,9 +66,9 @@ OpenFile::Seek(unsigned position)
 
 /// OpenFile::Read/Write
 ///
-/// Read/write a portion of a file, starting from `seekPosition`.  Return the
-/// number of bytes actually written or read, and as a side effect, increment
-/// the current position within the file.
+///! Read/write a portion of a file, starting from `seekPosition`.  Return the
+///! number of bytes actually written or read, and as a side effect, increment
+///! the current position within the file.
 ///
 /// Implemented using the more primitive `ReadAt`/`WriteAt`.
 ///
@@ -87,6 +87,7 @@ OpenFile::Read(char *into, unsigned numBytes)
     return result;
 }
 
+/// TODO deberia ser from en vez de into, segun lo que dice el comentario de arriba.
 int
 OpenFile::Write(const char *into, unsigned numBytes)
 {
@@ -100,9 +101,9 @@ OpenFile::Write(const char *into, unsigned numBytes)
 
 /// OpenFile::ReadAt/WriteAt
 ///
-/// Read/write a portion of a file, starting at `position`.  Return the
-/// number of bytes actually written or read, but has no side effects (except
-/// that `Write` modifies the file, of course).
+///! Read/write a portion of a file, starting at `position`.  Return the
+///! number of bytes actually written or read, but has no side effects (except
+///! that `Write` modifies the file, of course).
 ///
 /// There is no guarantee the request starts or ends on an even disk sector
 /// boundary; however the disk only knows how to read/write a whole disk

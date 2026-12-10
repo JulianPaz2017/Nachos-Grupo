@@ -1,5 +1,5 @@
-/// Routines for managing the disk file header (in UNIX, this would be called
-/// the i-node).
+///! Routines for managing the disk file header (in UNIX, this would be called
+///! the i-node).
 ///
 /// The file header is used to locate where on disk the file's data is
 /// stored.  We implement this as a fixed size table of pointers -- each
@@ -11,7 +11,7 @@
 /// Unlike in a real system, we do not keep track of file permissions,
 /// ownership, last modification date, etc., in the file header.
 ///
-/// A file header can be initialized in two ways:
+///! A file header can be initialized in two ways:
 ///
 /// * for a new file, by modifying the in-memory data structure to point to
 ///   the newly allocated data blocks;
@@ -31,8 +31,8 @@
 
 #include <string.h>
 
-/// Cuántos sectores físicos (datos + índices) hacen falta en total para que
-/// un archivo tenga `numDataSectors` sectores de datos, arrancando de cero.
+///! Cuántos sectores físicos (datos + índices) hacen falta en total para que
+///! un archivo tenga `numDataSectors` sectores de datos, arrancando de cero.
 /// Es monótona en `numDataSectors`, así que también sirve para calcular el
 /// costo INCREMENTAL de un `Extend`: SectorsNeededFor(nuevo) - SectorsNeededFor(viejo).
 static unsigned
@@ -52,12 +52,13 @@ SectorsNeededFor(unsigned numDataSectors)
     return total;
 }
 
-/// Initialize a fresh file header for a newly created file.  Allocate data
-/// blocks for the file out of the map of free disk blocks.  Return false if
+///! Initialize a fresh file header for a newly created file.  Allocate data
+///! blocks for the file out of the map of free disk blocks.  Return false if
 /// there are not enough free blocks to accomodate the new file.
 ///
 /// * `freeMap` is the bit map of free disk sectors.
 /// * `fileSize` is the bit map of free disk sectors.
+/// TODO la definicion de fileSize esta mal? 
 bool
 FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
 {
@@ -78,7 +79,7 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
 /// Extiende un archivo ya existente para que quepan
 /// `newSize` bytes. 
 /// Si `newSize <= FileLength()` no hace nada.
-/// PRECONDICIÓN: el llamador tiene tomado el lock del freeMap.
+///! PRECONDICIÓN: el llamador tiene tomado el lock del freeMap.
 /// Devuelve false si no hay espacio en el disco.
 bool
 FileHeader::Extend(Bitmap *freeMap, unsigned newSize)
@@ -204,9 +205,9 @@ FileHeader::Extend(Bitmap *freeMap, unsigned newSize)
     return true;
 }
 
-/// De-allocate all the space allocated for data blocks for this file.
+///! De-allocate all the space allocated for data blocks for this file.
 /// 
-// PRECONDICIÓN: el llamador tiene tomado el lock del freeMap.
+//! PRECONDICIÓN: el llamador tiene tomado el lock del freeMap.
 /// * `freeMap` is the bit map of free disk sectors.
 void
 FileHeader::Deallocate(Bitmap *freeMap)
@@ -258,7 +259,7 @@ FileHeader::Deallocate(Bitmap *freeMap)
     freeMap->Clear(raw.doubleIndirect);
 }
 
-/// Fetch contents of file header from disk.
+///! Fetch contents of file header from disk.
 ///
 /// * `sector` is the disk sector containing the file header.
 void
@@ -267,7 +268,7 @@ FileHeader::FetchFrom(unsigned sector)
     synchDisk->ReadSector(sector, (char *) &raw);
 }
 
-/// Write the modified contents of the file header back to disk.
+///! Write the modified contents of the file header back to disk.
 ///
 /// * `sector` is the disk sector to contain the file header.
 void
@@ -276,7 +277,7 @@ FileHeader::WriteBack(unsigned sector)
     synchDisk->WriteSector(sector, (char *) &raw);
 }
 
-/// Return which disk sector is storing a particular byte within the file.
+///! Return which disk sector is storing a particular byte within the file.
 /// This is essentially a translation from a virtual address (the offset in
 /// the file) to a physical address (the sector where the data at the offset
 /// is stored).
@@ -322,8 +323,8 @@ FileHeader::FileLength() const
     return raw.numBytes;
 }
 
-/// Print the contents of the file header, and the contents of all the data
-/// blocks pointed to by the file header.
+///! Print the contents of the file header, and the contents of all the data
+///! blocks pointed to by the file header.
 void
 FileHeader::Print(const char *title)
 {

@@ -1,4 +1,4 @@
-/// Data structures to export a synchronous interface to the raw disk device.
+///! Data structures to export a synchronous interface to the raw disk device.
 ///
 /// Copyright (c) 1992-1993 The Regents of the University of California.
 ///               2016-2021 Docentes de la Universidad Nacional de Rosario.
@@ -14,7 +14,7 @@
 #include "threads/semaphore.hh"
 
 
-/// The following class defines a "synchronous" disk abstraction.
+///! The following class defines a "synchronous" disk abstraction.
 ///
 /// As with other I/O devices, the raw physical disk is an asynchronous
 /// device -- requests to read or write portions of the disk return
@@ -27,7 +27,7 @@
 class SynchDisk {
 public:
 
-    /// Initialize a synchronous disk, by initializing the raw Disk.
+    ///! Initialize a synchronous disk, by initializing the raw Disk.
     SynchDisk(const char *name);
 
     /// De-allocate the synch disk data.

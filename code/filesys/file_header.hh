@@ -1,7 +1,7 @@
-/// Data structures for managing a disk file header.
+///! Data structures for managing a disk file header.
 ///
-/// A file header describes where on disk to find the data in a file, along
-/// with other information about the file (for instance, its length, owner,
+///! A file header describes where on disk to find the data in a file, along
+///! with other information about the file (for instance, its length, owner,
 /// etc.)
 ///
 /// Copyright (c) 1992-1993 The Regents of the University of California.
@@ -19,12 +19,12 @@
 
 /// The following class defines the Nachos "file header" (in UNIX terms, the
 /// “i-node”), describing where on disk to find all of the data in the file.
-/// The file header is organized as a simple table of pointers to data
-/// blocks.
+///! The file header is organized as a simple table of pointers to data
+///! blocks.
 ///
-/// The file header data structure can be stored in memory or on disk.  When
-/// it is on disk, it is stored in a single sector -- this means that we
-/// assume the size of this data structure to be the same as one disk sector.
+///! The file header data structure can be stored in memory or on disk.  When
+///! it is on disk, it is stored in a single sector -- this means that we
+///! assume the size of this data structure to be the same as one disk sector.
 /// Without indirect addressing, this limits the maximum file length to just
 /// under 4K bytes.
 ///
@@ -38,8 +38,8 @@ public:
     /// file data.
     bool Allocate(Bitmap *bitMap, unsigned fileSize);
 
-    /// Extiende un archivo ya existente para que quepan
-    /// `newSize` bytes. 
+    ///! Extiende un archivo ya existente para que quepan
+    ///! `newSize` bytes. 
     /// Si `newSize <= FileLength()` no hace nada.
     /// Devuelve false si no hay espacio en el disco.   
     bool Extend(Bitmap *bitMap, unsigned newSize);
@@ -47,14 +47,14 @@ public:
     /// De-allocate this file's data blocks.
     void Deallocate(Bitmap *bitMap);
 
-    /// Initialize file header from disk.
+    ///! Initialize file header from disk.
     void FetchFrom(unsigned sectorNumber);
 
-    /// Write modifications to file header back to disk.
+    ///! Write modifications to file header back to disk.
     void WriteBack(unsigned sectorNumber);
 
-    /// Convert a byte offset into the file to the disk sector containing the
-    /// byte.
+    ///! Convert a byte offset into the file to the disk sector containing the
+    ///! byte.
     unsigned ByteToSector(unsigned offset);
 
     /// Return the length of the file in bytes
@@ -63,7 +63,7 @@ public:
     /// Print the contents of the file.
     void Print(const char *title);
 
-    /// Get the raw file header structure.
+    ///! Get the raw file header structure.
     ///
     /// NOTE: this should only be used by routines that operate on the file
     /// system at a low level.
