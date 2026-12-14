@@ -123,11 +123,53 @@ FileHeader::Deallocate(Bitmap *freeMap)
 {
     ASSERT(freeMap != nullptr);
 
-    for (unsigned i = 0; i < raw.numSectors; i++) {
+    unsigned remainingSectors = raw.numSectors;
+
+    for (unsigned i = 0; i < remainingSectors; i++, remainingSectors--;) {
         ASSERT(freeMap->Test(raw.dataSectors[i]));  // ought to be marked!
         freeMap->Clear(raw.dataSectors[i]);
     }
-    // TODO borrar tambien las entradas del array de doble indireccion.
+
+    // TODO abstraer el comportamiento comun en una funcion para optimizar y mejorar la legibilidad.
+    
+    if (remainingSectors > 0) { // Quedan sectores en la tabla de primer indireccion
+        char* fstTable;
+        FetchTable(raw.fstIndirection, fstTable);
+
+        for (unsigned i = 0; i < remainingSectors; i++, remainingSectors--;) {
+            ASSERT(freeMap->Test(fstTable[i]));  
+            freeMap->Clear(fstTable[i]);
+        }
+
+        ASSERT(freeMap->Test(fstTable));  
+        freeMap->Clear(fstTable);
+    }
+
+    if (remainingSectors > 0) { // Quedan sectores en la tabla de segunda indireccion
+        char* fstTable; 
+        FetchTable(raw.sndIndirection, fstTable);
+
+        for (unsigned i = 0; remainingSectors > 0; i++) {
+            char * sndTable;
+            FetchTable(fstTable[i], sndTable);
+
+            for (unsigned j = 0; i < remainingSectors; j++, remainingSectors--;) {
+                ASSERT(freeMap->Test(sndTable[i]));  
+                freeMap->Clear(sndTable[i]);
+            }
+
+            ASSERT(freeMap->Test(sndTable));  
+            freeMap->Clear(sndTable);
+        }
+
+        ASSERT(freeMap->Test(fstTable));  
+        freeMap->Clear(fstTable);
+    }
+    
+}
+
+static void FetchTable(unsigned sector, char * data) { 
+    synchDisk->ReadSector(sector, data);
 }
 
 /// Fetch contents of file header from disk.
