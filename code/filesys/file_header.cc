@@ -30,30 +30,88 @@
 #include <stdio.h>
 
 
+/// Reserve `count` sectors and store their numbers in `table`.
+///
+/// The caller must have checked that there is enough free space.
+static void
+AllocateSectors(Bitmap *freeMap, unsigned *table, unsigned count)
+{
+    for (unsigned i = 0; i < count; i++) {
+        table[i] = freeMap->Find();
+    }
+}
+ 
 /// Initialize a fresh file header for a newly created file.  Allocate data
-/// blocks for the file out of the map of free disk blocks.  Return false if
-/// there are not enough free blocks to accomodate the new file.
+/// blocks (and the indirection tables they need) out of the map of free disk
+/// blocks.  Return false if there are not enough free blocks to accomodate
+/// the new file.
 ///
 /// * `freeMap` is the bit map of free disk sectors.
-/// * `fileSize` is the bit map of free disk sectors.
+/// * `fileSize` is the size of the file in bytes.
 bool
 FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
 {
     ASSERT(freeMap != nullptr);
-
+ 
     if (fileSize > MAX_FILE_SIZE) {
         return false;
     }
-
+ 
     raw.numBytes = fileSize;
     raw.numSectors = DivRoundUp(fileSize, SECTOR_SIZE);
-    if (freeMap->CountClear() < raw.numSectors) {
+ 
+    // Iteramos la cantidad de sectores restantes necesarios.
+    unsigned remainingSectors = raw.numSectors;
+    // Cuantos sectores se necesitan en total
+    unsigned needed = 0;
+
+    unsigned directSectors = remainingSectors < NUM_DIRECT ? remainingSectors : NUM_DIRECT;
+    needed += directSectors;
+    remainingSectors -= directSectors;
+
+    unsigned fstIndirectionSectors = remainingSectors < NUM_INDIRECT ? remainingSectors : NUM_INDIRECT;
+    needed += 1 + fstIndirectionSectors; 
+    remainingSectors -= fstIndirectionSectors;
+    
+    unsigned sndIndirectionSectors = DivRoundUp(remainingSectors, NUM_INDIRECT);
+    needed += 1 + sndIndirectionSectors + (sndIndirectionSectors * NUM_INDIRECT);
+    
+ 
+    if (freeMap->CountClear() < needed) {
         return false;  // Not enough space.
     }
-
-    for (unsigned i = 0; i < raw.numSectors; i++) {
-        raw.dataSectors[i] = freeMap->Find();
+ 
+    // Alojamos los sectores directos.
+    AllocateSectors(freeMap, raw.dataSectors, directSectors);
+ 
+    // Alojamos los sectores de primera indireccion, si las usa.
+    if (fstIndirectionSectors > 0) {
+        unsigned table[NUM_INDIRECT] = {};
+        raw.fstIndirection = freeMap->Find();
+        AllocateSectors(freeMap, table, fstIndirectionSectors);
+        synchDisk->WriteSector(raw.fstIndirection, (char *) table);
+        // TODO writeSector es necesario aca?
     }
+ 
+    // Alojamos los sectores de la segunda indireccion, si las usa.
+    if (remainingSectors > 0) {
+        unsigned first[NUM_INDIRECT] = {};
+        raw.sndIndirection = freeMap->Find();
+ 
+        for (unsigned i = 0; i < sndIndirectionSectors; i++) {
+            unsigned second[NUM_INDIRECT] = {};
+            unsigned count = remainingSectors < NUM_INDIRECT ? remainingSectors
+                                                      : NUM_INDIRECT;
+            first[i] = freeMap->Find();
+            AllocateSectors(freeMap, second, count);
+            synchDisk->WriteSector(first[i], (char *) second);
+            // TODO writeSector es necesario aca?
+            remainingSectors -= count;
+        }
+        synchDisk->WriteSector(raw.sndIndirection, (char *) first);
+        // TODO writeSector es necesario aca?
+    }
+ 
     return true;
 }
 
@@ -69,6 +127,7 @@ FileHeader::Deallocate(Bitmap *freeMap)
         ASSERT(freeMap->Test(raw.dataSectors[i]));  // ought to be marked!
         freeMap->Clear(raw.dataSectors[i]);
     }
+    // TODO borrar tambien las entradas del array de doble indireccion.
 }
 
 /// Fetch contents of file header from disk.
@@ -98,6 +157,7 @@ FileHeader::WriteBack(unsigned sector)
 unsigned
 FileHeader::ByteToSector(unsigned offset)
 {
+    // TODO esto deberia cambiar para que incluya los valores de las tablas de DI
     return raw.dataSectors[offset / SECTOR_SIZE];
 }
 
@@ -125,6 +185,7 @@ FileHeader::Print(const char *title)
            "    block indexes: ",
            raw.numBytes);
 
+    // TODO cambiar estos bucles para que agregue las tablas de DI
     for (unsigned i = 0; i < raw.numSectors; i++) {
         printf("%u ", raw.dataSectors[i]);
     }
