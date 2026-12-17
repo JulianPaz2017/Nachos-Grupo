@@ -30,6 +30,10 @@
 #include <stdio.h>
 
 
+static void FetchTable(unsigned sector, char * data) { 
+    synchDisk->ReadSector(sector, data);
+}
+
 /// Reserve `count` sectors and store their numbers in `table`.
 ///
 /// The caller must have checked that there is enough free space.
@@ -70,11 +74,13 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
     remainingSectors -= directSectors;
 
     unsigned fstIndirectionSectors = remainingSectors < NUM_INDIRECT ? remainingSectors : NUM_INDIRECT;
-    needed += 1 + fstIndirectionSectors; 
+    if (fstIndirectionSectors > 0) 
+        needed += 1 + fstIndirectionSectors;
     remainingSectors -= fstIndirectionSectors;
     
     unsigned sndIndirectionSectors = DivRoundUp(remainingSectors, NUM_INDIRECT);
-    needed += 1 + sndIndirectionSectors + (sndIndirectionSectors * NUM_INDIRECT);
+    if (sndIndirectionSectors > 0)
+        needed += 1 + sndIndirectionSectors + (sndIndirectionSectors * NUM_INDIRECT);
     
  
     if (freeMap->CountClear() < needed) {
@@ -115,6 +121,16 @@ FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
     return true;
 }
 
+// Libera `count` sectores listados en `table`.
+static void
+FreeSectors(Bitmap *freeMap, const unsigned *table, unsigned count)
+{
+    for (unsigned i = 0; i < count; i++) {
+        ASSERT(freeMap->Test(table[i]));
+        freeMap->Clear(table[i]);
+    }
+}
+
 /// De-allocate all the space allocated for data blocks for this file.
 ///
 /// * `freeMap` is the bit map of free disk sectors.
@@ -123,53 +139,46 @@ FileHeader::Deallocate(Bitmap *freeMap)
 {
     ASSERT(freeMap != nullptr);
 
-    unsigned remainingSectors = raw.numSectors;
+    unsigned remaining = raw.numSectors;
 
-    for (unsigned i = 0; i < remainingSectors; i++, remainingSectors--;) {
-        ASSERT(freeMap->Test(raw.dataSectors[i]));  // ought to be marked!
-        freeMap->Clear(raw.dataSectors[i]);
+    // Sectores directos.
+    unsigned direct = remaining < NUM_DIRECT ? remaining : NUM_DIRECT;
+    FreeSectors(freeMap, raw.dataSectors, direct);
+    remaining -= direct;
+
+    // Primera indirección.
+    if (remaining > 0) {
+        unsigned table[NUM_INDIRECT];
+        FetchTable(raw.fstIndirection, (char *) table);
+
+        unsigned count = remaining < NUM_INDIRECT ? remaining : NUM_INDIRECT;
+        FreeSectors(freeMap, table, count);
+        remaining -= count;
+
+        ASSERT(freeMap->Test(raw.fstIndirection));
+        freeMap->Clear(raw.fstIndirection);
     }
 
-    // TODO abstraer el comportamiento comun en una funcion para optimizar y mejorar la legibilidad.
-    
-    if (remainingSectors > 0) { // Quedan sectores en la tabla de primer indireccion
-        char* fstTable;
-        FetchTable(raw.fstIndirection, fstTable);
+    // Segunda indirección.
+    if (remaining > 0) {
+        unsigned first[NUM_INDIRECT];
+        FetchTable(raw.sndIndirection, (char *) first);
 
-        for (unsigned i = 0; i < remainingSectors; i++, remainingSectors--;) {
-            ASSERT(freeMap->Test(fstTable[i]));  
-            freeMap->Clear(fstTable[i]);
+        for (unsigned i = 0; remaining > 0; i++) {
+            unsigned second[NUM_INDIRECT];
+            FetchTable(first[i], (char *) second);
+
+            unsigned count = remaining < NUM_INDIRECT ? remaining : NUM_INDIRECT;
+            FreeSectors(freeMap, second, count);
+            remaining -= count;
+
+            ASSERT(freeMap->Test(first[i]));
+            freeMap->Clear(first[i]);
         }
 
-        ASSERT(freeMap->Test(fstTable));  
-        freeMap->Clear(fstTable);
+        ASSERT(freeMap->Test(raw.sndIndirection));
+        freeMap->Clear(raw.sndIndirection);
     }
-
-    if (remainingSectors > 0) { // Quedan sectores en la tabla de segunda indireccion
-        char* fstTable; 
-        FetchTable(raw.sndIndirection, fstTable);
-
-        for (unsigned i = 0; remainingSectors > 0; i++) {
-            char * sndTable;
-            FetchTable(fstTable[i], sndTable);
-
-            for (unsigned j = 0; i < remainingSectors; j++, remainingSectors--;) {
-                ASSERT(freeMap->Test(sndTable[i]));  
-                freeMap->Clear(sndTable[i]);
-            }
-
-            ASSERT(freeMap->Test(sndTable));  
-            freeMap->Clear(sndTable);
-        }
-
-        ASSERT(freeMap->Test(fstTable));  
-        freeMap->Clear(fstTable);
-    }
-    
-}
-
-static void FetchTable(unsigned sector, char * data) { 
-    synchDisk->ReadSector(sector, data);
 }
 
 /// Fetch contents of file header from disk.
@@ -199,8 +208,33 @@ FileHeader::WriteBack(unsigned sector)
 unsigned
 FileHeader::ByteToSector(unsigned offset)
 {
-    // TODO esto deberia cambiar para que incluya los valores de las tablas de DI
-    return raw.dataSectors[offset / SECTOR_SIZE];
+    unsigned index = offset / SECTOR_SIZE;
+
+    // Sector directos.
+    if (index < NUM_DIRECT) {
+        return raw.dataSectors[index];
+    }
+
+    index -= NUM_DIRECT;
+
+    // Primera indirección 
+    if (index < NUM_INDIRECT) {
+        unsigned table[NUM_INDIRECT];
+        FetchTable(raw.fstIndirection, (char *) table);
+        return table[index];
+    }
+    index -= NUM_INDIRECT;
+
+    // Segunda indirección
+    ASSERT(index < NUM_INDIRECT * NUM_INDIRECT);
+
+    unsigned first[NUM_INDIRECT];
+    FetchTable(raw.sndIndirection, (char *) first);
+
+    unsigned second[NUM_INDIRECT];
+    FetchTable(first[index / NUM_INDIRECT], (char *) second);
+
+    return second[index % NUM_INDIRECT];
 }
 
 /// Return the number of bytes in the file.
@@ -224,18 +258,27 @@ FileHeader::Print(const char *title)
     }
 
     printf("    size: %u bytes\n"
-           "    block indexes: ",
-           raw.numBytes);
+           "    sectors: %u\n",
+           raw.numBytes, raw.numSectors);
 
-    // TODO cambiar estos bucles para que agregue las tablas de DI
+    // Sectores de las tablas de indirección, si el archivo las usa.
+    if (raw.numSectors > NUM_DIRECT) {
+        printf("    first indirection table: sector %u\n", raw.fstIndirection);
+    }
+    if (raw.numSectors > NUM_DIRECT + NUM_INDIRECT) {
+        printf("    second indirection table: sector %u\n", raw.sndIndirection);
+    }
+
+    printf("    block indexes: ");
     for (unsigned i = 0; i < raw.numSectors; i++) {
-        printf("%u ", raw.dataSectors[i]);
+        printf("%u ", ByteToSector(i * SECTOR_SIZE));
     }
     printf("\n");
 
     for (unsigned i = 0, k = 0; i < raw.numSectors; i++) {
-        printf("    contents of block %u:\n", raw.dataSectors[i]);
-        synchDisk->ReadSector(raw.dataSectors[i], data);
+        unsigned sector = ByteToSector(i * SECTOR_SIZE);
+        printf("    contents of block %u:\n", sector);
+        synchDisk->ReadSector(sector, data);
         for (unsigned j = 0; j < SECTOR_SIZE && k < raw.numBytes; j++, k++) {
             if (isprint(data[j])) {
                 printf("%c", data[j]);
