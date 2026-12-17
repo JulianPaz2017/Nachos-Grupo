@@ -34,6 +34,7 @@
 /// otherwise, we need to call FetchFrom in order to initialize it from disk.
 ///
 /// * `size` is the number of entries in the directory.
+//? se deberia inicializar en 0 el directorio tambien?
 Directory::Directory(unsigned size)
 {
     ASSERT(size > 0);
@@ -130,6 +131,7 @@ Directory::Add(const char *name, int newSector)
             return true;
         }
     }
+    // TODO aca no deberia dar false, deberia extender el directorio y alojar el archivo.
     return false;  // no space.  Fix when we have extensible files.
 }
 

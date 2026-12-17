@@ -10,6 +10,7 @@
 class DirectoryEntry;
 
 struct RawDirectory {
+    // TODO el tableSize deberia de poder crecer con archivos extensibles
     unsigned tableSize;  ///< Number of directory entries.
     DirectoryEntry *table;  ///< Table of pairs:
                             ///< *<file name, file header location>*.

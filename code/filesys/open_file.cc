@@ -140,6 +140,8 @@ OpenFile::ReadAt(char *into, unsigned numBytes, unsigned position)
     return numBytes;
 }
 
+// TODO esta funcion creo que deberia modificar el header si se esta extendiendo el tamaño del archivo. 
+// TODO se debe cambiar el FileLength
 int
 OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
 {
@@ -155,6 +157,7 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
         return 0;  // Check request.
     }
     if (position + numBytes > fileLength) {
+        // ? Esto deberia cambiar con archivos extensibles? Ver que hace.
         numBytes = fileLength - position;
     }
     DEBUG('f', "Writing %u bytes at %u, from file of length %u.\n",

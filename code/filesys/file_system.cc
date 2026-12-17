@@ -70,6 +70,7 @@ FileSystem::FileSystem(bool format)
 {
     DEBUG('f', "Initializing the file system.\n");
     if (format) {
+        // ? Conviene dejar que se inicialize el directorio con tamaño 10 y despues crecer, o con tamaño 0?
         Bitmap     *freeMap = new Bitmap(NUM_SECTORS);
         Directory  *dir     = new Directory(NUM_DIR_ENTRIES);
         FileHeader *mapH    = new FileHeader;
@@ -186,6 +187,8 @@ FileSystem::Create(const char *name, unsigned initialSize)
         if (sector == -1) {
             success = false;  // No free block for file header.
         } else if (!dir->Add(name, sector)) {
+            // TODO este caso ya no deberia darse mas si el directorio es extensible, o fallar si no 
+            // TODO hay mas espacio en el disco quizas
             success = false;  // No space in directory.
         } else {
             FileHeader *h = new FileHeader;
