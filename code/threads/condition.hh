@@ -17,6 +17,7 @@
 #ifndef NACHOS_THREADS_CONDITION__HH
 #define NACHOS_THREADS_CONDITION__HH
 
+class Thread;
 
 #include "lock.hh"
 #ifdef PLANCHA2

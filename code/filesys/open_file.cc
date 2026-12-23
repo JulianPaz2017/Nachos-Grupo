@@ -22,11 +22,12 @@
 /// memory while the file is open.
 ///
 /// * `sector` is the location on disk of the file header for this file.
-OpenFile::OpenFile(int sector)
+OpenFile::OpenFile(int sector, OpenFileEntry* fEntry)
 {
     hdr = new FileHeader;
     hdr->FetchFrom(sector);
     seekPosition = 0;
+    fileEntry = fEntry;
 }
 
 /// Close a Nachos file, de-allocating any in-memory data structures.

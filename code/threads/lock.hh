@@ -17,6 +17,8 @@
 #ifndef NACHOS_THREADS_LOCK__HH
 #define NACHOS_THREADS_LOCK__HH
 
+class Thread;
+
 #define PLANCHA2
 
 #ifdef PLANCHA2

@@ -38,7 +38,8 @@
 #define DEFAULT_FILE_SIZE 1024
 
 #include "open_file.hh"
-
+#include "threads/lock.hh"
+#include "filesys/openFileEntry.hh"
 
 #ifdef FILESYS_STUB  // Temporarily implement file system calls as calls to
                      // UNIX, until the real file system implementation is
@@ -142,9 +143,11 @@ private:
                             ///< file.
     OpenFile *directoryFile;  ///< “Root” directory -- list of file names,
                               ///< represented as a file.
+
+    Lock *freeMapLock;      /// Agregamos un lock para proteger el acceso al bitmap en disco.
+    Lock *directoryLock;    /// Agregamos un lock para proteger el acceso al directorio en disco.
+
+    OpenFilesTable* openFilesEntries; // Tabla de archivos abiertos
 };
-
-#endif
-
 
 #endif

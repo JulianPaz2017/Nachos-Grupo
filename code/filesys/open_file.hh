@@ -91,7 +91,7 @@ class OpenFile {
 public:
 
     /// Open a file whose header is located at `sector` on the disk.
-    OpenFile(int sector);
+    OpenFile(int sector, OpenFileEntry* fEntry);
 
     /// Close the file.
     ~OpenFile();
@@ -117,6 +117,8 @@ public:
   private:
     FileHeader *hdr;  ///< Header for this file.
     unsigned seekPosition;  ///< Current position within the file.
+
+    OpenFileEntry* fileEntry /// < Entrada al openFileEntry. La usamos para poder ganar la concurrencia en los archivos
 };
 
 #endif
