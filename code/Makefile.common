@@ -142,9 +142,9 @@ FILESYS_HDR = filesys/directory.hh       \
               filesys/raw_file_header.hh \
               filesys/synch_disk.hh      \
               machine/disk.hh            \
+              filesys/rw_lock.hh         \
               filesys/openFileEntry.hh   \
-              lib/tableSynch.hh          \
-              filesys/rw_lock.hh
+              filesys/openFilesTable.hh  
 FILESYS_SRC = filesys/directory.cc       \
               filesys/file_header.cc     \
               filesys/file_system.cc     \
@@ -152,8 +152,9 @@ FILESYS_SRC = filesys/directory.cc       \
               filesys/open_file.cc       \
               filesys/synch_disk.cc      \
               machine/disk.cc            \
+              filesys/rw_lock.cc         \
               filesys/openFileEntry.cc   \
-              filesys/rw_lock.cc 
+              filesys/openFilesTable.cc  
 
 # Assemble the expected paths by prepending `BASE_DIR`.  You do not need to
 # modify this.

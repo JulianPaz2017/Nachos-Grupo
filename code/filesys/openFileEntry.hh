@@ -7,11 +7,11 @@
 
 class OpenFileEntry {
 public:
-  OpenFileEntry(unsigned sector);
+  OpenFileEntry(unsigned sec);
 
   ~OpenFileEntry();
 
-  Lock* GetLock();
+  RWLock* GetLock();
 
   bool GetPendingRemove();
 

@@ -1,11 +1,11 @@
 #include "openFileEntry.hh"
 
-OpenFileEntry::OpenFileEntry(unsigned sector) 
+OpenFileEntry::OpenFileEntry(unsigned sec) 
 {
-  this->sector = sector;
+  this->sector = sec;
   this->refCount = 1;
   this->pendingRemove = false;
-  this->accessLock = new Lock("OpenFileEntryLock");
+  this->accessLock = new RWLock("OpenFileEntryLock");
 }
 
 OpenFileEntry::~OpenFileEntry() 
@@ -13,7 +13,7 @@ OpenFileEntry::~OpenFileEntry()
   delete this->accessLock;
 }
 
-Lock* 
+RWLock* 
 OpenFileEntry::GetLock()
 {
   return this->accessLock;

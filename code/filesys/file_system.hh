@@ -154,4 +154,6 @@ private:
     OpenFilesTable* openFilesEntries; // Tabla de archivos abiertos
 };
 
-#endif
+#endif /* FILESYS_STUB */
+
+#endif /* NACHOS_FILESYS_FILESYSTEM__HH */

@@ -5,9 +5,6 @@ OpenFilesTable::OpenFilesTable() {
 }
 
 OpenFilesTable::~OpenFilesTable() {
-
-  ASSERT(table.IsEmpty());
-
   delete this->tableLock;
 }
 
@@ -128,5 +125,5 @@ OpenFilesTable::Find(unsigned sector) {
   }
 
   // Retornamos -1 si no encontramos una entrada con dicho sector
-  return -1:
+  return -1;
 }

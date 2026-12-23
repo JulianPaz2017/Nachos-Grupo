@@ -33,6 +33,7 @@ OpenFile::OpenFile(int sector, OpenFileEntry* fEntry)
 /// Close a Nachos file, de-allocating any in-memory data structures.
 OpenFile::~OpenFile()
 {
+    filesystem->Close(fEntry);
     delete hdr;
 }
 

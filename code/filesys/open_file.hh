@@ -21,6 +21,7 @@
 
 
 #include "lib/utility.hh"
+#include "openFileEntry.hh"
 
 
 #ifdef FILESYS_STUB  // Temporarily implement calls to Nachos file system as
@@ -118,7 +119,7 @@ public:
     FileHeader *hdr;  ///< Header for this file.
     unsigned seekPosition;  ///< Current position within the file.
 
-    OpenFileEntry* fileEntry /// < Entrada al openFileEntry. La usamos para poder ganar la concurrencia en los archivos
+    OpenFileEntry* fileEntry; /// < Entrada al openFileEntry. La usamos para poder ganar la concurrencia en los archivos
 };
 
 #endif

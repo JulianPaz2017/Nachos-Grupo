@@ -101,8 +101,8 @@ FileSystem::FileSystem(bool format)
         // The file system operations assume these two files are left open
         // while Nachos is running.
 
-        freeMapFile   = new OpenFile(FREE_MAP_SECTOR);
-        directoryFile = new OpenFile(DIRECTORY_SECTOR);
+        freeMapFile   = new OpenFile(FREE_MAP_SECTOR, nullptr);
+        directoryFile = new OpenFile(DIRECTORY_SECTOR, nullptr);
 
         // Once we have the files “open”, we can write the initial version of
         // each file back to disk.  The directory at this point is completely
@@ -127,8 +127,8 @@ FileSystem::FileSystem(bool format)
         // If we are not formatting the disk, just open the files
         // representing the bitmap and directory; these are left open while
         // Nachos is running.
-        freeMapFile   = new OpenFile(FREE_MAP_SECTOR);
-        directoryFile = new OpenFile(DIRECTORY_SECTOR);
+        freeMapFile   = new OpenFile(FREE_MAP_SECTOR, nullptr);
+        directoryFile = new OpenFile(DIRECTORY_SECTOR, nullptr);
     }
 
     // Creamos los locks para el directorio y el bitmap
@@ -308,6 +308,9 @@ FileSystem::Remove(const char *name)
         freeMap->Clear(sector);      // Remove header block.
         
         freeMap->WriteBack(freeMapFile);  // Flush to disk.
+
+        delete fileH;
+        delete freeMap;
     }
     
     dir->Remove(name);
@@ -317,9 +320,8 @@ FileSystem::Remove(const char *name)
     directoryLock->Release();
     freeMapLock->Release();
 
-    delete fileH;
+
     delete dir;
-    delete freeMap;
     return true;
 }
 
