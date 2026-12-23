@@ -130,12 +130,22 @@ FileSystem::FileSystem(bool format)
         freeMapFile   = new OpenFile(FREE_MAP_SECTOR);
         directoryFile = new OpenFile(DIRECTORY_SECTOR);
     }
+
+    // Creamos los locks para el directorio y el bitmap
+    freeMapLock = new Lock("Filesys freeMap lock");
+    directoryLock = new Lock("Filesys directory lock");
+
+    // Creamos la tabla de archivos abiertos
+    openFilesEntries = new OpenFilesTable;
 }
 
 FileSystem::~FileSystem()
 {
     delete freeMapFile;
     delete directoryFile;
+    delete freeMapLock;
+    delete directoryLock;
+    delete openFilesEntries;
 }
 
 /// Create a file in the Nachos file system (similar to UNIX `create`).
@@ -172,6 +182,9 @@ FileSystem::Create(const char *name, unsigned initialSize)
     DEBUG('f', "Creating file %s, size %u\n", name, initialSize);
 
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
+
+    // Tomamos el lock del directorio, para que no hayan dos copias del mismo y luego se pisen
+    directoryLock->Acquire();
     dir->FetchFrom(directoryFile);
 
     bool success;
@@ -180,7 +193,11 @@ FileSystem::Create(const char *name, unsigned initialSize)
         success = false;  // File is already in directory.
     } else {
         Bitmap *freeMap = new Bitmap(NUM_SECTORS);
+
+        // Tomamos el lock del directorio, para que no hayan dos copias del mismo y luego se pisen
+        freeMapLock->Acquire();
         freeMap->FetchFrom(freeMapFile);
+
         int sector = freeMap->Find();
           // Find a sector to hold the file header.
         if (sector == -1) {
@@ -199,8 +216,10 @@ FileSystem::Create(const char *name, unsigned initialSize)
             }
             delete h;
         }
+        freeMapLock->Release();
         delete freeMap;
     }
+    directoryLock->Release();
     delete dir;
     return success;
 }
@@ -221,11 +240,22 @@ FileSystem::Open(const char *name)
     OpenFile  *openFile = nullptr;
 
     DEBUG('f', "Opening file %s\n", name);
+
+    // Tomamos el lock del directorio
+    directoryLock->Acquire();
     dir->FetchFrom(directoryFile);
+
     int sector = dir->Find(name);
     if (sector >= 0) {
-        openFile = new OpenFile(sector);  // `name` was found in directory.
+        // Agreagmos la entrada a la tabla (o modificamos la existente)
+        OpenFileEntry* openFileEntry = openFilesEntries->Open(sector);
+        
+        if (openFileEntry) openFile = new OpenFile(sector, openFileEntry);  // `name` was found in directory.
     }
+
+    // Soltamos el lock
+    directoryLock->Release();
+
     delete dir;
     return openFile;  // Return null if not found.
 }
@@ -248,24 +278,45 @@ FileSystem::Remove(const char *name)
     ASSERT(name != nullptr);
 
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
+
+    // Tomamos el lock del directorio
+    directoryLock->Acquire();
     dir->FetchFrom(directoryFile);
+
     int sector = dir->Find(name);
     if (sector == -1) {
+       // Soltamos el lock del directorio
+       directoryLock->Release();
        delete dir;
        return false;  // file not found
     }
-    FileHeader *fileH = new FileHeader;
-    fileH->FetchFrom(sector);
+    
+    // Marcar la entrada para eliminar
+    if (!openFilesEntries->MarkRemove(sector)) {
+        FileHeader *fileH = new FileHeader;
+        fileH->FetchFrom(sector);
 
-    Bitmap *freeMap = new Bitmap(NUM_SECTORS);
-    freeMap->FetchFrom(freeMapFile);
+        Bitmap *freeMap = new Bitmap(NUM_SECTORS);
 
-    fileH->Deallocate(freeMap);  // Remove data blocks.
-    freeMap->Clear(sector);      // Remove header block.
+        // Tomamos el lock del freeMap
+        freeMapLock->Acquire();
+        freeMap->FetchFrom(freeMapFile);
+
+        // Si devuelve false, significa que no hay hilos que tengan el archivo abierto. 
+        // Podemos borrar la entrada sin problemas
+        fileH->Deallocate(freeMap);  // Remove data blocks.
+        freeMap->Clear(sector);      // Remove header block.
+        
+        freeMap->WriteBack(freeMapFile);  // Flush to disk.
+    }
+    
     dir->Remove(name);
-
-    freeMap->WriteBack(freeMapFile);  // Flush to disk.
     dir->WriteBack(directoryFile);    // Flush to disk.
+
+    // Soltamos los locks
+    directoryLock->Release();
+    freeMapLock->Release();
+
     delete fileH;
     delete dir;
     delete freeMap;
@@ -278,8 +329,15 @@ FileSystem::List()
 {
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
 
+    // Tomamos el lock del directorio
+    directoryLock->Acquire();
+
     dir->FetchFrom(directoryFile);
     dir->List();
+
+    // Soltamos el lock del directorio
+    directoryLock->Release();
+
     delete dir;
 }
 
@@ -439,17 +497,29 @@ FileSystem::Check()
     delete dirH;
 
     Bitmap *freeMap = new Bitmap(NUM_SECTORS);
+
+    // Toammos los locks (realmente no es necesario tomar ahora el lock del directorio, pero si no lo hacemos podemos terminar 
+    // en un deadlock -> Check toma lock bitmap y otro hilo llama a open y toma el lock del directorio, ninguno puede avanzar)
+    directoryLock->Acquire();
+    freeMapLock->Acquire();
     freeMap->FetchFrom(freeMapFile);
     Directory *dir = new Directory(NUM_DIR_ENTRIES);
     const RawDirectory *rdir = dir->GetRaw();
+    
     dir->FetchFrom(directoryFile);
     error |= CheckDirectory(rdir, shadowMap);
+
+    // Soltamos el lock del directorio
+    directoryLock->Release();
     delete dir;
 
     // The two bitmaps should match.
     DEBUG('f', "Checking bitmap consistency.\n");
     error |= CheckBitmaps(freeMap, shadowMap);
     delete shadowMap;
+
+    // Soltamos el lock del bitmap
+    freeMapLock->Release();
     delete freeMap;
 
     DEBUG('f', error ? "Filesystem check failed.\n"
@@ -481,6 +551,9 @@ FileSystem::Print()
     dirH->Print("Directory");
 
     printf("--------------------------------\n");
+    // Tomamos ambos locks
+    directoryLock->Acquire();
+    freeMapLock->Acquire();
     freeMap->FetchFrom(freeMapFile);
     freeMap->Print();
 
@@ -489,8 +562,45 @@ FileSystem::Print()
     dir->Print();
     printf("--------------------------------\n");
 
+    // Soltamos ambos locks
+    freeMapLock->Release();
+    directoryLock->Release();
+
     delete bitH;
     delete dirH;
     delete freeMap;
     delete dir;
+}
+
+void
+FileSystem::Close(OpenFileEntry* openFileEntry) {
+
+  ASSERT(openFileEntry != nullptr);
+    
+  // Obtenemos el sector del fileHeader
+  unsigned sector = openFileEntry->GetSector();
+
+  // Cerramos el archivo en la tabla
+  if (openFilesEntries->Close(openFileEntry)) {  
+
+    FileHeader *fileH = new FileHeader;
+    fileH->FetchFrom(sector);
+
+    Bitmap *freeMap = new Bitmap(NUM_SECTORS);
+
+    // Tomamos el lock del freeMap
+    freeMapLock->Acquire();
+    freeMap->FetchFrom(freeMapFile);
+
+    fileH->Deallocate(freeMap);  // Remove data blocks.
+    freeMap->Clear(sector);      // Remove header block.
+
+    freeMap->WriteBack(freeMapFile);  // Flush to disk.
+
+    // Soltamos los locks
+    freeMapLock->Release();
+
+    delete fileH;
+    delete freeMap;
+  }
 }

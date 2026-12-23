@@ -40,6 +40,7 @@
 #include "open_file.hh"
 #include "threads/lock.hh"
 #include "filesys/openFileEntry.hh"
+#include "filesys/openFilesTable.hh"
 
 #ifdef FILESYS_STUB  // Temporarily implement file system calls as calls to
                      // UNIX, until the real file system implementation is
@@ -137,6 +138,9 @@ public:
 
     /// List all the files and their contents.
     void Print();
+
+    /// Cierra un archivo
+    void Close(OpenFileEntry* ofe);
 
 private:
     OpenFile *freeMapFile;  ///< Bit map of free disk blocks, represented as a
