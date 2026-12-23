@@ -52,6 +52,7 @@ AllocateSectors(Bitmap *freeMap, unsigned *table, unsigned count)
 ///
 /// * `freeMap` is the bit map of free disk sectors.
 /// * `fileSize` is the size of the file in bytes.
+// ? Lo dejamos con fileSize o lo inicializamos siempre a 0 como dice el apunte?
 bool
 FileHeader::Allocate(Bitmap *freeMap, unsigned fileSize)
 {

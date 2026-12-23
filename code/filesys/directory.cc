@@ -34,7 +34,6 @@
 /// otherwise, we need to call FetchFrom in order to initialize it from disk.
 ///
 /// * `size` is the number of entries in the directory.
-//? se deberia inicializar en 0 el directorio tambien?
 Directory::Directory(unsigned size)
 {
     ASSERT(size > 0);
@@ -132,6 +131,8 @@ Directory::Add(const char *name, int newSector)
         }
     }
     // TODO aca no deberia dar false, deberia extender el directorio y alojar el archivo.
+    // ? 2 opciones, o se extiende el directorio y se agrega el archivo en la misma funcion
+    // ? O dejar que esta funcion retorne false, y el caller llame a una funcion extend y nuevamente a Add.
     return false;  // no space.  Fix when we have extensible files.
 }
 

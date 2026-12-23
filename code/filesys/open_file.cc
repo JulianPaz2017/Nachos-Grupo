@@ -142,6 +142,8 @@ OpenFile::ReadAt(char *into, unsigned numBytes, unsigned position)
 
 // TODO esta funcion creo que deberia modificar el header si se esta extendiendo el tamaño del archivo. 
 // TODO se debe cambiar el FileLength
+// ? Quizas si se detecta que lo que se quiere escribir supera el tamaño del archivo, se puede llamar 
+// ? a un Extend del header y luego escribir normal.
 int
 OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
 {
