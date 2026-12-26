@@ -245,6 +245,119 @@ FileHeader::FileLength() const
     return raw.numBytes;
 }
 
+/// Cantidad de tablas de segundo nivel que usa un archivo de `sectors` sectores de datos.
+static unsigned
+SecondLevelTables(unsigned sectors)
+{
+    if (sectors <= NUM_DIRECT + NUM_INDIRECT) {
+        return 0;
+    }
+    return DivRoundUp(sectors - NUM_DIRECT - NUM_INDIRECT, NUM_INDIRECT);
+}
+
+/// Cantidad de sectores de tablas que usa un archivo de `sectors` sectores de datos.
+static unsigned
+TableSectors(unsigned sectors)
+{
+    unsigned tables = 0;
+    if (sectors > NUM_DIRECT) {
+        tables += 1;  // Tabla de primera indirección.
+    }
+    if (sectors > NUM_DIRECT + NUM_INDIRECT) {
+        tables += 1 + SecondLevelTables(sectors);  // Raíz + tablas de segundo nivel.
+    }
+    return tables;
+}
+
+bool
+FileHeader::Extend(Bitmap *freeMap, unsigned numBytes)
+{
+    ASSERT(freeMap != nullptr);
+
+    unsigned newBytes = raw.numBytes + numBytes;
+    if (newBytes > MAX_FILE_SIZE) {
+        return false;
+    }
+
+    unsigned oldSectors = raw.numSectors;
+    unsigned newSectors = DivRoundUp(newBytes, SECTOR_SIZE);
+
+    // Si entra en el último sector ya asignado, solo cambia el tamaño.
+    if (newSectors == oldSectors) {
+        raw.numBytes = newBytes;
+        return true;
+    }
+
+    // Sectores de datos nuevos + tablas nuevas.
+    unsigned needed = (newSectors - oldSectors)
+                      + TableSectors(newSectors) - TableSectors(oldSectors);
+    if (freeMap->CountClear() < needed) {
+        return false;  // No se modificó nada.
+    }
+
+    for (unsigned idx = oldSectors; idx < newSectors; idx++) {
+        unsigned sector = freeMap->Find();
+        unsigned i = idx;
+
+        // Zona directa.
+        if (i < NUM_DIRECT) {
+            raw.dataSectors[i] = sector;
+            continue;
+        }
+        i -= NUM_DIRECT;
+
+        // Primera indirección.
+        if (i < NUM_INDIRECT) {
+            unsigned table[NUM_INDIRECT] = {};
+            if (i == 0) {
+                raw.fstIndirection = freeMap->Find();  // Primera vez: se crea la tabla.
+            } else {
+                FetchTable(raw.fstIndirection, (char *) table);
+            }
+            table[i] = sector;
+            // TODO ver si esto se puede cambiar para que haga la escritura al final de todo
+            synchDisk->WriteSector(raw.fstIndirection, (char *) table);
+            continue;
+        }
+        i -= NUM_INDIRECT;
+
+        // Segunda indirección.
+        unsigned first[NUM_INDIRECT] = {};
+        bool firstChanged = false;
+        if (i == 0) {
+            raw.sndIndirection = freeMap->Find();
+            firstChanged = true;
+        } else {
+            FetchTable(raw.sndIndirection, (char *) first);
+        }
+
+        unsigned f = i / NUM_INDIRECT;  // Qué tabla de segundo nivel.
+        unsigned s = i % NUM_INDIRECT;  // Qué entrada dentro de ella.
+
+        unsigned second[NUM_INDIRECT] = {};
+        if (s == 0) {
+            first[f] = freeMap->Find();  // Hay que crear una tabla de segundo nivel.
+            firstChanged = true;
+        } else {
+            FetchTable(first[f], (char *) second);
+        }
+
+        second[s] = sector;
+
+        // TODO ver si esto se puede cambiar para que haga la escritura al final de todo
+        synchDisk->WriteSector(first[f], (char *) second);
+        if (firstChanged) {
+            // TODO ver si esto se puede cambiar para que haga la escritura al final de todo
+            synchDisk->WriteSector(raw.sndIndirection, (char *) first);
+        }
+    }
+
+    raw.numBytes = newBytes;
+    raw.numSectors = newSectors;
+    return true;
+}
+
+
 /// Print the contents of the file header, and the contents of all the data
 /// blocks pointed to by the file header.
 void
