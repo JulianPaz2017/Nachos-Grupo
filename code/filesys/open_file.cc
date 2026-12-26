@@ -151,16 +151,29 @@ OpenFile::WriteAt(const char *from, unsigned numBytes, unsigned position)
     ASSERT(numBytes > 0);
 
     unsigned fileLength = hdr->FileLength();
-    unsigned firstSector, lastSector, numSectors;
-    bool firstAligned, lastAligned;
-    char *buf;
 
+    // No se permiten "huecos": se puede escribir hasta el final, no más allá.
     if (position >= fileLength) {
-        return 0;  // Check request.
+        return 0;
     }
+
+    // TODO ver si esto esta bien, no esta revisado.
     if (position + numBytes > fileLength) {
-        // ? Esto deberia cambiar con archivos extensibles? Ver que hace.
-        numBytes = fileLength - position;
+        unsigned extra = position + numBytes - fileLength;
+
+        Bitmap *freeMap = new Bitmap(NUM_SECTORS);
+        freeMap->FetchFrom(fileSystem->freeMapFile);   // <- ajustar a tu código
+
+        if (!hdr->Extend(freeMap, extra)) {
+            delete freeMap;
+            return 0;  // O escribir solo lo que entra, si preferís.
+        }
+
+        hdr->WriteBack(hdrSector);
+        freeMap->WriteBack(fileSystem->freeMapFile);   // <- ajustar a tu código
+        delete freeMap;
+
+        fileLength = hdr->FileLength();
     }
     DEBUG('f', "Writing %u bytes at %u, from file of length %u.\n",
           numBytes, position, fileLength);
